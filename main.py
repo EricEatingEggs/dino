@@ -6,23 +6,31 @@ clock = pygame.time.Clock();
 pygame.display.set_caption("dino game")
 
 game_font = pygame.font.Font(None, 24)
+# global vars
+running_sprites = [pygame.transform.scale(pygame.image.load("assets/Dino1.png"), (80, 100)), 
+                           pygame.transform.scale(pygame.image.load("assets/Dino2.png"), (80, 100))]
+ducking_sprites = [pygame.transform.scale(pygame.image.load("assets/DinoDucking1.png"), (110,60)),
+                           pygame.transform.scale(pygame.image.load("assets/DinoDucking2.png"), (110,60))]
+generation = 0
 
 #clases
 class Dino(pygame.sprite.Sprite):
     def __init__(self, x_pos, y_pos):
         super().__init__()
 
-        self.running_sprites = []
+        self.dead = False
+        self.score = 0
+        # self.running_sprites = []
 
-        self.running_sprites.append(pygame.transform.scale(pygame.image.load("assets/Dino1.png"), (80, 100)))
-        self.running_sprites.append(pygame.transform.scale(pygame.image.load("assets/Dino2.png"), (80, 100)))
+        # self.running_sprites.append()
+        # self.running_sprites.append()
 
         
         self.x = x_pos
         self.y = y_pos
 
         self.current_image = 0
-        self.image = self.running_sprites[self.current_image]
+        self.image = running_sprites[self.current_image]
         self.rect = self.image.get_rect(center=(self.x,self.y))
 
         self.velocity = 50
@@ -30,8 +38,8 @@ class Dino(pygame.sprite.Sprite):
         self.ducking = False
 
         self.ducking_sprites = []
-        self.ducking_sprites.append(pygame.transform.scale(pygame.image.load("assets/DinoDucking1.png"), (110,60)))
-        self.ducking_sprites.append(pygame.transform.scale(pygame.image.load("assets/DinoDucking2.png"), (110,60)))
+        # self.ducking_sprites.append()
+        # self.ducking_sprites.append(pygame.transform.scale(pygame.image.load("assets/DinoDucking2.png"), (110,60)))
 
     
     def animate(self):
@@ -41,18 +49,20 @@ class Dino(pygame.sprite.Sprite):
         self.apply_gravity()
 
         if self.ducking:
-            self.image = self.ducking_sprites[int(self.current_image)]
+            self.image = ducking_sprites[int(self.current_image)]
         else: 
-            self.image = self.running_sprites[int(self.current_image)]
+            self.image = running_sprites[int(self.current_image)]
     def update(self):
         self.animate()
         
     def duck(self):
         self.ducking = True
         self.rect.centery = 380
+        self.rect = self.image.get_rect(center=(self.x, 380))
     def unduck(self):
         self.ducking = False
         self.rect.centery = 360
+        self.rect = self.image.get_rect(center=(self.x, 360))
     def apply_gravity(self):
         if self.rect.centery <= 360:
             self.rect.centery += self.gravity
@@ -62,10 +72,10 @@ class Dino(pygame.sprite.Sprite):
                  self.rect.centery -= 1
                 # rect.center = (round(pos_x), round(self.rect.centery - 0.05))
 class Cactus(pygame.sprite.Sprite):
-    def __init__(self, x_pos, y_pos):
+    def __init__(self, x, y):
         super().__init__()
-        self.x_pos = x_pos
-        self.y_pos = y_pos
+        self.x = x
+        self.y = y
 
         self.distance_between = 40
         self.cacti = []
@@ -73,11 +83,13 @@ class Cactus(pygame.sprite.Sprite):
             self.cacti.append(pygame.transform.scale(pygame.image.load(f"assets/cactus/cactus{i}.png"), (100,100)))
         
         self.image = random.choice(self.cacti)
-        self.rect = self.image.get_rect(center=(self.x_pos,self.y_pos))
+        self.rect = self.image.get_rect(center=(self.x,self.y))
 
     def update(self):
-        self.x_pos -= game_speed
-        self.rect = self.image.get_rect(center=(self.x_pos, self.y_pos))
+        self.x -= game_speed
+        self.rect = self.image.get_rect(center=(self.x, self.y))
+        if self.rect.right < 0:
+            self.kill()
 class Pterosaur(pygame.sprite.Sprite):
     def __init__(self, x, y):
         super().__init__()
@@ -99,13 +111,17 @@ class Pterosaur(pygame.sprite.Sprite):
             self.current_image = 0
         self.image = self.pteros_sprites[int (self.current_image)]
         self.rect = self.image.get_rect(center=(self.x, self.y))
+        if self.rect.right < 0:
+            self.kill()
 
 # Variables
 game_speed = 5
 game_over = False
-player_score = 0
+#player_score = 0
+scores = []
 spawn_obstacle = False
 obstacle_tick = 0
+#restart_game = False
 
 # surface
 ground = pygame.image.load("assets/ground.png")
@@ -114,52 +130,105 @@ ground = pygame.transform.scale(ground, (1280, 20))
 ground_x = 0
 ground_rect = ground.get_rect(center=(640, 400))
 
-dino_group = pygame.sprite.GroupSingle()
+dino_group = pygame.sprite.Group()
+dead_dinos = []
 #objects
-dinosaur = Dino(50, 360)
-dino_group.add(dinosaur)
+#dinosaur = Dino(50, 360)
+#dino_group.add(dinosaur)
+for i in range(50):
+    dinosaur = Dino(50, 360)
+    dino_group.add(dinosaur)
+
 
 obstacle_group = pygame.sprite.Group()
 
 # functions
 def end_game():
-    global player_score, game_speed
-    score_text = game_font.render(f"Score: {int(player_score)}", True, "black")
+    #global game_speed
+    score_text = game_font.render(f"Highest score: {int(dead_dinos[-1].score)}", True, "black")
     score_rect = score_text.get_rect(center=(640, 340))
+
+    generation_text = game_font.render(f"Generation: {generation}", True, "black")
+    generation_rect = score_text.get_rect(center=(640, 320))
     screen.blit(score_text, score_rect)
+    screen.blit(generation_text, generation_rect)
+    
+def reset():
+    global generation, game_speed
     game_speed = 5
     obstacle_group.empty()
+    dino_group.empty()
+    dead_dinos.clear()
+    for i in range(50):
+        dinosaur = Dino(50, 360)
+        dino_group.add(dinosaur)
+    generation += 1
+    #restart_game = True
+
+def next_obstacle():
+    global obstacle_group, game_speed
+    max_dist = 5000 #arbitrary large number past our possible x dist
+    closest_obst = Cactus(1240, 400)
+    for obstacle in obstacle_group:
+        if obstacle.x > 50: # each dinosaur starts at same x
+            if obstacle.x < max_dist:
+                max_dist = obstacle.x
+                closest_obst = obstacle
+    if max_dist is not 5000:
+        return [closest_obst.x/1280, closest_obst.y/720, game_speed/20] # return nromalized positioning + game speed (20 for now)
+    return [1, 1, game_speed/20] #no obstacles
+
 
 while True: 
     keys = pygame.key.get_pressed()
     
-    if keys[pygame.K_DOWN]:
-        dinosaur.duck()
-    else:
-        if dinosaur.ducking:
-            dinosaur.unduck();
+    temp_trace = 0
+    for dino in dino_group:
+        if temp_trace%4 == 0:
+            dino.duck()
+        elif temp_trace%4 == 1:
+            dino.unduck()
+        elif temp_trace%4 == 2:
+            dino.jump()
+        temp_trace+=1
+    # if keys[pygame.K_DOWN]:
+    #     dinosaur.duck()
+    # else:
+    #     if dinosaur.ducking:
+    #         dinosaur.unduck();
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             pygame.quit()
             sys.exit()
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_SPACE or event.key == pygame.K_UP:
-                dinosaur.jump()
+    #     if event.type == pygame.KEYDOWN:
+    #         if event.key == pygame.K_SPACE or event.key == pygame.K_UP:
+    #             dinosaur.jump()
 
     screen.fill("white")
+    for dino in dino_group:
+        if pygame.sprite.spritecollide(dino, obstacle_group, False):
+            dead_dinos.append(dino)
+    for dead in dead_dinos:
+        dead.kill()
     
-    if pygame.sprite.spritecollide(dino_group.sprite, obstacle_group, False):
+    if not dino_group:
         game_over = True
+    # if pygame.sprite.spritecollide(dino_group.sprite, obstacle_group, False):
+    #     game_over = True
     if game_over:
         end_game()
+        # in the future when I add the actual training, make sure it isnt key_down and instead just a delay and a bool or something
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RETURN:
+                reset()
                 game_over = False
 
     if not game_over:
         game_speed += 0.0025
-        player_score += 0.01
+        for dino in dino_group:
+            dino.score += 0.01
+        #player_score += 0.01
         if pygame.time.get_ticks() - obstacle_tick > 1000:
             spawn_obstacle = True
         if spawn_obstacle:
@@ -182,13 +251,13 @@ while True:
                 obstacle_group.add(ptero)
                 obstacle_tick = pygame.time.get_ticks()
                 spawn_obstacle = False
-    dino_group.update();
-    dino_group.draw(screen)
-    
-    obstacle_group.update();
-    obstacle_group.draw(screen)
+        dino_group.update();
+        dino_group.draw(screen)
+        
+        obstacle_group.update();
+        obstacle_group.draw(screen)
 
-    
+        
     ground_x -= (1+(game_speed/2))
 
     screen.blit(ground, (ground_x, 360))
@@ -197,4 +266,5 @@ while True:
         ground_x = 0
     clock.tick(120)
     pygame.display.update()
+    
     
