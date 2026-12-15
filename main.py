@@ -24,7 +24,7 @@ class Dino(pygame.sprite.Sprite):
         self.score = 0
         self.fitness = 0
         if not brain:
-            self.brain = Neural_Network(3, 4, 5) # 3 inoputs: next object x, next object y, game speed
+            self.brain = Neural_Network(4, 4, 5) # 4 inoputs: next object x, next object y, dino y, game speed
         else:
             self.brain = brain.copy()
         # self.running_sprites = []
@@ -34,14 +34,17 @@ class Dino(pygame.sprite.Sprite):
 
         
         self.x = x_pos
-        self.y = y_pos
+        self.pos_y = float(y_pos)
+        self.vel_y = 0
+        self.jump_strength = -17
+
 
         self.current_image = 0
         self.image = running_sprites[self.current_image]
-        self.rect = self.image.get_rect(center=(self.x,self.y))
+        self.rect = self.image.get_rect(center=(self.x,round(self.pos_y)))
 
         self.velocity = 50
-        self.gravity = 4.5
+        self.gravity = 0.6
         self.ducking = False
 
         self.ducking_sprites = []
@@ -65,21 +68,30 @@ class Dino(pygame.sprite.Sprite):
     def duck(self):
         if self.rect.centery >= 360:
             self.ducking = True
-            self.rect.centery = 380
-            self.rect = self.image.get_rect(center=(self.x, 380))
+            self.pos_y = 380.0
+            self.rect = self.image.get_rect(center=(self.x, round(self.pos_y)))
     def unduck(self):
         if self.ducking: 
             self.ducking = False
-            self.rect.centery = 360
-            self.rect = self.image.get_rect(center=(self.x, 360))
+            self.pos_y = 360.0
+            self.rect = self.image.get_rect(center=(self.x, round(self.pos_y)))
     def apply_gravity(self):
-        if self.rect.centery <= 360:
-            self.rect.centery += self.gravity
+        self.vel_y += self.gravity
+        self.pos_y += self.vel_y
+
+        # Clamp to ground
+        if self.ducking:
+            ground_y = 380.0 
+        else:
+            ground_y = 360.0
+        if self.pos_y >= ground_y:
+            self.pos_y = ground_y
+            self.vel_y = 0.0
+        self.rect.centery = round(self.pos_y)
     def jump(self):
-        if self.rect.centery >= 360:
-            while self.rect.centery > 40:
-                 self.rect.centery -= 1
-                # rect.center = (round(pos_x), round(self.rect.centery - 0.05))
+        if self.rect.centery >= 360 and not self.ducking:
+            self.score = max(0, self.score - 0.05)
+            self.vel_y = self.jump_strength
     def calculate_fitness(self):
         self.fitness = self.score**2
 class Cactus(pygame.sprite.Sprite):
@@ -178,6 +190,8 @@ def reset():
     next_brains = next_gen(dead_dinos, 50)
     for brain in next_brains:
         dino_group.add(Dino(50, 360, brain))
+    for i in range(3):
+        dino_group.add(Dino(50, 360, None)) #add 3 new variations in case not enough variation in pool
     dead_dinos.clear()
     generation += 1
     #restart_game = True
@@ -246,10 +260,11 @@ while True:
 
     if not game_over:
         game_speed += 0.0025
-        inputs = next_obstacle()
+        world_inputs = next_obstacle()
         for dino in dino_group:
             dino.score += 0.01
             # make a move
+            inputs = world_inputs + [dino.pos_y / 720] #add in dino y pos as input
             move = dino.brain.predict(inputs)
             index_max = int(np.argmax(move))
             if index_max == 0:

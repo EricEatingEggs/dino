@@ -27,7 +27,7 @@ def next_gen(dead_dinos, num_dinos):
     best_brain = best_dino.brain.copy()
     next_gen.append(best_brain)
 
-    for i in range(num_dinos-1):
+    for i in range(num_dinos-3):
         curr_dino = select_parent(dead_dinos)
         next_gen_dino = curr_dino.brain.copy() #size of 50, 360, copy network brain
         next_gen_dino.mutate()
