@@ -1,5 +1,6 @@
 import pygame, sys, random
 import numpy as np
+import pickle
 from network import Neural_Network
 from evolution import next_gen
 pygame.init()
@@ -62,6 +63,7 @@ class Dino(pygame.sprite.Sprite):
             self.image = ducking_sprites[int(self.current_image)]
         else: 
             self.image = running_sprites[int(self.current_image)]
+        self.rect = self.image.get_rect(center=(self.x, round(self.pos_y)))
     def update(self):
         self.animate()
         
@@ -89,7 +91,8 @@ class Dino(pygame.sprite.Sprite):
             self.vel_y = 0.0
         self.rect.centery = round(self.pos_y)
     def jump(self):
-        if self.rect.centery >= 360 and not self.ducking:
+        if self.rect.centery >= 360:
+            self.ducking = False
             self.score = max(0, self.score - 0.05)
             self.vel_y = self.jump_strength
     def calculate_fitness(self):
@@ -141,7 +144,8 @@ class Pterosaur(pygame.sprite.Sprite):
 game_speed = 5
 game_over = False
 #player_score = 0
-scores = []
+max_score = 0
+game_over_time = 0
 spawn_obstacle = False
 obstacle_tick = 0
 #restart_game = False
@@ -158,7 +162,7 @@ dead_dinos = []
 #objects
 #dinosaur = Dino(50, 360)
 #dino_group.add(dinosaur)
-for i in range(50):
+for i in range(150):
     dinosaur = Dino(50, 360, None)
     dino_group.add(dinosaur)
 
@@ -167,17 +171,30 @@ obstacle_group = pygame.sprite.Group()
 
 # functions
 def end_game():
-    #global game_speed
-    score_text = game_font.render(f"Highest score: {int(dead_dinos[-1].score)}", True, "black")
+    global max_score
+    highest_score = 0
+    index = 0
+    for i in range(len(dead_dinos)):
+        if dead_dinos[i].score > highest_score:
+            highest_score = dead_dinos[i].score 
+            index = i
+        dead_dinos[i].calculate_fitness()
+    
+    score_text = game_font.render(f"Highest score: {int(dead_dinos[index].score)}", True, "black")
     score_rect = score_text.get_rect(center=(640, 340))
-
+    if highest_score > max_score:
+        max_score = dead_dinos[index].score
+        with open("best_dino.pkl", "wb") as f:
+            pickle.dump({
+                "brain": dead_dinos[index].brain,
+                "score": max_score,
+                "generation": generation,
+            }, f)
+        print(f"Exported new best. Gen {generation} | Score: {max_score:.2f}")
     generation_text = game_font.render(f"Generation: {generation}", True, "black")
     generation_rect = score_text.get_rect(center=(640, 320))
     screen.blit(score_text, score_rect)
     screen.blit(generation_text, generation_rect)
-
-    for dead_dino in dead_dinos:
-        dead_dino.calculate_fitness()
     
 def reset():
     global generation, game_speed, dino_group
@@ -187,7 +204,7 @@ def reset():
     # for i in range(50):
     #     dinosaur = Dino(50, 360)
     #     dino_group.add(dinosaur)
-    next_brains = next_gen(dead_dinos, 50)
+    next_brains = next_gen(dead_dinos, 150)
     for brain in next_brains:
         dino_group.add(Dino(50, 360, brain))
     for i in range(3):
@@ -199,13 +216,13 @@ def reset():
 def next_obstacle():
     global obstacle_group, game_speed
     max_dist = 5000 #arbitrary large number past our possible x dist
-    closest_obst = Cactus(1240, 400)
+    closest_obst = None
     for obstacle in obstacle_group:
-        if obstacle.x > 50: # each dinosaur starts at same x
+        if obstacle.x > 0:
             if obstacle.x < max_dist:
                 max_dist = obstacle.x
                 closest_obst = obstacle
-    if max_dist is not 5000:
+    if closest_obst is not None:
         return [closest_obst.x/1280, closest_obst.y/720, game_speed/20] # return nromalized positioning + game speed (20 for now)
     return [1, 1, game_speed/20] #no obstacles
 
@@ -250,12 +267,17 @@ while True:
     for dead in dead_dinos:
         dead.kill()
     
-    if not dino_group:
+    if not dino_group and not game_over:
         game_over = True
+        game_over_time = pygame.time.get_ticks()
     # if pygame.sprite.spritecollide(dino_group.sprite, obstacle_group, False):
     #     game_over = True
     if game_over:
         end_game()
+        if generation <= 400 and max_score < 200 and pygame.time.get_ticks() - game_over_time >= 2000:
+            reset()
+            game_over = False
+
         
 
     if not game_over:
