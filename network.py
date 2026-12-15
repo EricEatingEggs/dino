@@ -59,19 +59,19 @@ class Neural_Network:
             #print(row, col)
             mutate_curr = random.randint(1,100)
             if mutate_curr == 1:
-                print("mutation first layer!")
+                #print("mutation first layer!")
                 self.first_layer.weights[row, col] += random.gauss(0, 0.25) #arbitrary scalling factor for mutations
         for i in range(self.const_layers):
             for (row, col), val in np.ndenumerate(self.layers[i].weights):
                 mutate_curr = random.randint(1,100)
                 if mutate_curr == 1:
-                    print("mutation hidden layers!")
+                    #print("mutation hidden layers!")
                     self.layers[i].weights[row, col] += random.gauss(0, 0.25)
         for (row, col), val in np.ndenumerate(self.final_layer.weights):
             #print(row, col)
             mutate_curr = random.randint(1,100)
             if mutate_curr == 1:
-                print("mutation final layer!")
+                #print("mutation final layer!")
                 self.final_layer.weights[row, col] += random.gauss(0, 0.25)
 
 
@@ -114,6 +114,6 @@ copy.mutate()
 
 # print(f"Inital layer: {network.first_layer.weights}")
 # print(f"After mutation: {copy.first_layer.weights}")
-print(network.first_layer.weights-copy.first_layer.weights)
-print(network.final_layer.weights-copy.final_layer.weights)
+#print(network.first_layer.weights-copy.first_layer.weights)
+#print(network.final_layer.weights-copy.final_layer.weights)
         

@@ -1,5 +1,7 @@
 import pygame, sys, random
-
+import numpy as np
+from network import Neural_Network
+from evolution import next_gen
 pygame.init()
 screen = pygame.display.set_mode((1280, 720))
 clock = pygame.time.Clock();
@@ -15,11 +17,16 @@ generation = 0
 
 #clases
 class Dino(pygame.sprite.Sprite):
-    def __init__(self, x_pos, y_pos):
+    def __init__(self, x_pos, y_pos, brain):
         super().__init__()
 
         self.dead = False
         self.score = 0
+        self.fitness = 0
+        if not brain:
+            self.brain = Neural_Network(3, 4, 5) # 3 inoputs: next object x, next object y, game speed
+        else:
+            self.brain = brain.copy()
         # self.running_sprites = []
 
         # self.running_sprites.append()
@@ -56,13 +63,15 @@ class Dino(pygame.sprite.Sprite):
         self.animate()
         
     def duck(self):
-        self.ducking = True
-        self.rect.centery = 380
-        self.rect = self.image.get_rect(center=(self.x, 380))
+        if self.rect.centery >= 360:
+            self.ducking = True
+            self.rect.centery = 380
+            self.rect = self.image.get_rect(center=(self.x, 380))
     def unduck(self):
-        self.ducking = False
-        self.rect.centery = 360
-        self.rect = self.image.get_rect(center=(self.x, 360))
+        if self.ducking: 
+            self.ducking = False
+            self.rect.centery = 360
+            self.rect = self.image.get_rect(center=(self.x, 360))
     def apply_gravity(self):
         if self.rect.centery <= 360:
             self.rect.centery += self.gravity
@@ -71,6 +80,8 @@ class Dino(pygame.sprite.Sprite):
             while self.rect.centery > 40:
                  self.rect.centery -= 1
                 # rect.center = (round(pos_x), round(self.rect.centery - 0.05))
+    def calculate_fitness(self):
+        self.fitness = self.score**2
 class Cactus(pygame.sprite.Sprite):
     def __init__(self, x, y):
         super().__init__()
@@ -136,7 +147,7 @@ dead_dinos = []
 #dinosaur = Dino(50, 360)
 #dino_group.add(dinosaur)
 for i in range(50):
-    dinosaur = Dino(50, 360)
+    dinosaur = Dino(50, 360, None)
     dino_group.add(dinosaur)
 
 
@@ -152,16 +163,22 @@ def end_game():
     generation_rect = score_text.get_rect(center=(640, 320))
     screen.blit(score_text, score_rect)
     screen.blit(generation_text, generation_rect)
+
+    for dead_dino in dead_dinos:
+        dead_dino.calculate_fitness()
     
 def reset():
-    global generation, game_speed
+    global generation, game_speed, dino_group
     game_speed = 5
     obstacle_group.empty()
     dino_group.empty()
+    # for i in range(50):
+    #     dinosaur = Dino(50, 360)
+    #     dino_group.add(dinosaur)
+    next_brains = next_gen(dead_dinos, 50)
+    for brain in next_brains:
+        dino_group.add(Dino(50, 360, brain))
     dead_dinos.clear()
-    for i in range(50):
-        dinosaur = Dino(50, 360)
-        dino_group.add(dinosaur)
     generation += 1
     #restart_game = True
 
@@ -183,14 +200,16 @@ while True:
     keys = pygame.key.get_pressed()
     
     temp_trace = 0
-    for dino in dino_group:
-        if temp_trace%4 == 0:
-            dino.duck()
-        elif temp_trace%4 == 1:
-            dino.unduck()
-        elif temp_trace%4 == 2:
-            dino.jump()
-        temp_trace+=1
+    
+    # for dino in dino_group:
+    #     if temp_trace%4 == 0:
+    #         dino.duck()
+    #     elif temp_trace%4 == 1:
+    #         dino.unduck()
+    #     elif temp_trace%4 == 2:
+    #         dino.jump()
+    #     temp_trace+=1
+        
     # if keys[pygame.K_DOWN]:
     #     dinosaur.duck()
     # else:
@@ -201,6 +220,11 @@ while True:
         if event.type == pygame.QUIT:
             pygame.quit()
             sys.exit()
+        # in the future when I add the actual training, make sure it isnt key_down and instead just a delay and a bool or something
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_RETURN:
+                reset()
+                game_over = False
     #     if event.type == pygame.KEYDOWN:
     #         if event.key == pygame.K_SPACE or event.key == pygame.K_UP:
     #             dinosaur.jump()
@@ -218,16 +242,23 @@ while True:
     #     game_over = True
     if game_over:
         end_game()
-        # in the future when I add the actual training, make sure it isnt key_down and instead just a delay and a bool or something
-        if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_RETURN:
-                reset()
-                game_over = False
+        
 
     if not game_over:
         game_speed += 0.0025
+        inputs = next_obstacle()
         for dino in dino_group:
             dino.score += 0.01
+            # make a move
+            move = dino.brain.predict(inputs)
+            index_max = int(np.argmax(move))
+            if index_max == 0:
+                dino.jump()
+            elif index_max == 1:
+                dino.duck()
+            elif index_max == 2:
+                dino.unduck()
+        
         #player_score += 0.01
         if pygame.time.get_ticks() - obstacle_tick > 1000:
             spawn_obstacle = True
