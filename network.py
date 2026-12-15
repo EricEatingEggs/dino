@@ -1,5 +1,5 @@
 import numpy as np
-
+import random 
 NUM_OUTPUTS = 4 #do nothing, jump, crouch, uncrouch
 
 # Take in integers representing num inputs, number of layers, number of nodes per inner layer
@@ -46,15 +46,53 @@ class Neural_Network:
         activate_last = Activation_Softmax()
         last_layer = self.final_layer.forward(last_layer)
         return activate_last.forward(last_layer)
+    def copy(self):
+        clone = Neural_Network(self.num_inputs, self.const_layers, self.nodes)
+        clone.layers = []
+        clone.first_layer = self.first_layer.copy()
+        for i in range(self.const_layers):
+            clone.layers.append(self.layers[i].copy())
+        clone.final_layer = self.final_layer.copy()
+        return clone
+    def mutate(self):
+        for (row, col), val  in np.ndenumerate(self.first_layer.weights):
+            #print(row, col)
+            mutate_curr = random.randint(1,100)
+            if mutate_curr == 1:
+                print("mutation first layer!")
+                self.first_layer.weights[row, col] += random.gauss(0, 0.25) #arbitrary scalling factor for mutations
+        for i in range(self.const_layers):
+            for (row, col), val in np.ndenumerate(self.layers[i].weights):
+                mutate_curr = random.randint(1,100)
+                if mutate_curr == 1:
+                    print("mutation hidden layers!")
+                    self.layers[i].weights[row, col] += random.gauss(0, 0.25)
+        for (row, col), val in np.ndenumerate(self.final_layer.weights):
+            #print(row, col)
+            mutate_curr = random.randint(1,100)
+            if mutate_curr == 1:
+                print("mutation final layer!")
+                self.final_layer.weights[row, col] += random.gauss(0, 0.25)
+
+
+
+
   
        
     
 class Layer_Dense:
     def __init__(self, num_inputs, num_neurons):
+        self.num_inputs = num_inputs
+        self.num_neurons = num_neurons
         self.weights = np.random.randn(num_inputs, num_neurons)
         self.biases = np.zeros((1,num_neurons))
     def forward(self, inputs):
         return np.dot(inputs, self.weights)+self.biases
+    def copy(self):
+        copy = Layer_Dense(self.num_inputs, self.num_neurons)
+        copy.weights = self.weights.copy()
+        copy.biases = self.biases.copy()
+        return copy
 class Activation_ReLU:
     def forward(self, inputs):
         return np.maximum(0, inputs)
@@ -67,8 +105,15 @@ class Activation_Softmax:
 test_input = np.array([0.39, 0.47, 0.25])
 
 network = Neural_Network(3, 4, 5)
-print(f"the input is: {test_input}")
+#print(f"the input is: {test_input}")
 
 network_result = network.predict(test_input)
-print(f"The result is: {network_result}")
+#print(f"The result is: {network_result}")
+copy = network.copy()
+copy.mutate()
+
+# print(f"Inital layer: {network.first_layer.weights}")
+# print(f"After mutation: {copy.first_layer.weights}")
+print(network.first_layer.weights-copy.first_layer.weights)
+print(network.final_layer.weights-copy.final_layer.weights)
         
