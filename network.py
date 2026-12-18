@@ -17,22 +17,6 @@ class Neural_Network:
                self.layers.append(hidden_layer) #initilize size of middle layers (constant non growing size)
 
         self.final_layer = Layer_Dense(self.nodes, NUM_OUTPUTS) 
-        #self.layers.append(self.final_layer) # initalize the size of final layer (4 final outputs)
-        # first = Layer_Dense(len(inputs), num_nodes)
-        # second = first.forward(inputs)
-        # self.layers.append(second)
-        # for i in range(self.const_layers-1):
-        #     current = Layer_Dense(self.num_nodes, self.num_nodes)#self.layers[-1].forward()
-        #     current_before_activation = current.forward(self.layer[-1])
-        #     current_activation = Activation_ReLU()
-        #     next = current_activation.forward(current_before_activation)
-        #     self.layers.append(next)
-
-        # output_last_internal =  Layer_Dense(self.num_nodes, 4); # 4 outputs, jump, do nothing crouch, uncrouch
-        # before_activation = output_last_internal.forward(self.layers[-1])
-        # activation_last_internal = Activation_Softmax()
-        # self.layers.append(activation_last_internal.forward(before_activation))
-        
     def predict(self, inputs): #predict the final value
         prev_output = self.first_layer.forward(inputs)
         for i in range(self.const_layers):
@@ -56,22 +40,17 @@ class Neural_Network:
         return clone
     def mutate(self):
         for (row, col), val  in np.ndenumerate(self.first_layer.weights):
-            #print(row, col)
             mutate_curr = random.randint(1,100)
             if mutate_curr == 1:
-                #print("mutation first layer!")
                 self.first_layer.weights[row, col] += random.gauss(0, 0.25) #arbitrary scalling factor for mutations
         for i in range(self.const_layers):
             for (row, col), val in np.ndenumerate(self.layers[i].weights):
                 mutate_curr = random.randint(1,100)
                 if mutate_curr == 1:
-                    #print("mutation hidden layers!")
                     self.layers[i].weights[row, col] += random.gauss(0, 0.25)
         for (row, col), val in np.ndenumerate(self.final_layer.weights):
-            #print(row, col)
             mutate_curr = random.randint(1,100)
             if mutate_curr == 1:
-                #print("mutation final layer!")
                 self.final_layer.weights[row, col] += random.gauss(0, 0.25)
 
 
@@ -105,15 +84,5 @@ class Activation_Softmax:
 test_input = np.array([0.39, 0.47, 0.25])
 
 network = Neural_Network(3, 4, 5)
-#print(f"the input is: {test_input}")
 
-network_result = network.predict(test_input)
-#print(f"The result is: {network_result}")
-copy = network.copy()
-copy.mutate()
-
-# print(f"Inital layer: {network.first_layer.weights}")
-# print(f"After mutation: {copy.first_layer.weights}")
-#print(network.first_layer.weights-copy.first_layer.weights)
-#print(network.final_layer.weights-copy.final_layer.weights)
         

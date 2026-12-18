@@ -28,11 +28,6 @@ class Dino(pygame.sprite.Sprite):
             self.brain = Neural_Network(4, 4, 5) # 4 inoputs: next object x, next object y, dino y, game speed
         else:
             self.brain = brain.copy()
-        # self.running_sprites = []
-
-        # self.running_sprites.append()
-        # self.running_sprites.append()
-
         
         self.x = x_pos
         self.pos_y = float(y_pos)
@@ -49,8 +44,6 @@ class Dino(pygame.sprite.Sprite):
         self.ducking = False
 
         self.ducking_sprites = []
-        # self.ducking_sprites.append()
-        # self.ducking_sprites.append(pygame.transform.scale(pygame.image.load("assets/DinoDucking2.png"), (110,60)))
 
     
     def animate(self):
@@ -143,12 +136,10 @@ class Pterosaur(pygame.sprite.Sprite):
 # Variables
 game_speed = 5
 game_over = False
-#player_score = 0
 max_score = 0
 game_over_time = 0
 spawn_obstacle = False
 obstacle_tick = 0
-#restart_game = False
 
 # surface
 ground = pygame.image.load("assets/ground.png")
@@ -159,9 +150,7 @@ ground_rect = ground.get_rect(center=(640, 400))
 
 dino_group = pygame.sprite.Group()
 dead_dinos = []
-#objects
-#dinosaur = Dino(50, 360)
-#dino_group.add(dinosaur)
+#initilize first generation of randomized dinosaurs
 for i in range(150):
     dinosaur = Dino(50, 360, None)
     dino_group.add(dinosaur)
@@ -201,9 +190,6 @@ def reset():
     game_speed = 5
     obstacle_group.empty()
     dino_group.empty()
-    # for i in range(50):
-    #     dinosaur = Dino(50, 360)
-    #     dino_group.add(dinosaur)
     next_brains = next_gen(dead_dinos, 150)
     for brain in next_brains:
         dino_group.add(Dino(50, 360, brain))
@@ -211,7 +197,6 @@ def reset():
         dino_group.add(Dino(50, 360, None)) #add 3 new variations in case not enough variation in pool
     dead_dinos.clear()
     generation += 1
-    #restart_game = True
 
 def next_obstacle():
     global obstacle_group, game_speed
@@ -231,34 +216,16 @@ while True:
     keys = pygame.key.get_pressed()
     
     temp_trace = 0
-    
-    # for dino in dino_group:
-    #     if temp_trace%4 == 0:
-    #         dino.duck()
-    #     elif temp_trace%4 == 1:
-    #         dino.unduck()
-    #     elif temp_trace%4 == 2:
-    #         dino.jump()
-    #     temp_trace+=1
-        
-    # if keys[pygame.K_DOWN]:
-    #     dinosaur.duck()
-    # else:
-    #     if dinosaur.ducking:
-    #         dinosaur.unduck();
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             pygame.quit()
             sys.exit()
-        # in the future when I add the actual training, make sure it isnt key_down and instead just a delay and a bool or something
+        #DO NOT PRESS RETURN when running the game, only run once the training ends, otherwise runtime error
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RETURN:
                 reset()
                 game_over = False
-    #     if event.type == pygame.KEYDOWN:
-    #         if event.key == pygame.K_SPACE or event.key == pygame.K_UP:
-    #             dinosaur.jump()
 
     screen.fill("white")
     for dino in dino_group:
@@ -270,8 +237,6 @@ while True:
     if not dino_group and not game_over:
         game_over = True
         game_over_time = pygame.time.get_ticks()
-    # if pygame.sprite.spritecollide(dino_group.sprite, obstacle_group, False):
-    #     game_over = True
     if game_over:
         end_game()
         if generation <= 400 and max_score < 200 and pygame.time.get_ticks() - game_over_time >= 2000:
@@ -296,7 +261,6 @@ while True:
             elif index_max == 2:
                 dino.unduck()
         
-        #player_score += 0.01
         if pygame.time.get_ticks() - obstacle_tick > 1000:
             spawn_obstacle = True
         if spawn_obstacle:
