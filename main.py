@@ -1,6 +1,7 @@
 import pygame, sys, random
 import numpy as np
 import pickle
+import os
 from network import Neural_Network
 from evolution import next_gen
 pygame.init()
@@ -151,10 +152,22 @@ ground_rect = ground.get_rect(center=(640, 400))
 dino_group = pygame.sprite.Group()
 dead_dinos = []
 #initilize first generation of randomized dinosaurs
-for i in range(150):
+if(os.path.exists("best_dino.pkl")):
+    with open("best_dino.pkl", "rb") as f:
+        data = pickle.load(f)
+    
+    best_brain  = data["brain"]
+    max_score = data["score"]
+    generation = data["generation"]
+    print(f"Loaded Gen {generation} champion (score {max_score:.2f})")
+
+best_dino = Dino(50, 360, best_brain.copy())
+for i in range(145):
+    dinosaur = Dino(50, 360, best_brain.copy().mutate())
+    dino_group.add(dinosaur)
+for i in range(5):
     dinosaur = Dino(50, 360, None)
     dino_group.add(dinosaur)
-
 
 obstacle_group = pygame.sprite.Group()
 
